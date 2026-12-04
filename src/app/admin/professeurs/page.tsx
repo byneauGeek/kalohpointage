@@ -13,6 +13,7 @@ import { Reveal } from "@/components/ui/Reveal";
 
 const MESSAGES_ERREUR: Record<string, string> = {
   matricule_existe: "Ce matricule est déjà utilisé par un autre professeur.",
+  permanent_incomplet: "Un professeur Permanent doit avoir un salaire fixe mensuel ET un quota d'heures, tous deux obligatoires.",
 };
 const MESSAGES_SUCCES: Record<string, string> = {
   cree: "Professeur créé.",

@@ -13,6 +13,18 @@ export async function creerProfesseur(formData: FormData) {
   const salaireFixe = formData.get("salaireFixeMensuel");
   const quota = formData.get("quotaHeuresMensuel");
 
+  // Regle de paie intangible (Specification_Version_Web.md §3/§6) : un
+  // Permanent touche TOUJOURS son salaire fixe mensuel, meme sous son quota -
+  // les heures au-dela ne sont que le supplement. Sans salaire fixe ET quota
+  // configures ici, calculerComptabilisation (src/lib/comptabilisation.ts)
+  // le traite comme un Vacataire (heures x taux, AUCUN salaire garanti) - un
+  // Permanent mal configure perdrait donc silencieusement son salaire de
+  // base. On bloque la creation plutot que de laisser cet etat incorrect
+  // s'installer.
+  if (statut === "PERMANENT" && (!salaireFixe || Number(salaireFixe) <= 0 || !quota || Number(quota) <= 0)) {
+    redirect("/admin/professeurs?erreur=permanent_incomplet");
+  }
+
   let professeur;
   try {
     professeur = await prisma.professeur.create({
@@ -71,6 +83,13 @@ export async function modifierProfesseur(professeurId: number, formData: FormDat
   const salaireFixe = formData.get("salaireFixeMensuel");
   const quota = formData.get("quotaHeuresMensuel");
   const matiereId = formData.get("matiereId");
+
+  // Meme regle qu'a la creation (voir creerProfesseur) - cas le plus
+  // frequent en pratique : un Permanent cree via l'enregistrement en masse
+  // (sans ces champs, voir FormulaireMasse) puis jamais complete ici.
+  if (statut === "PERMANENT" && (!salaireFixe || Number(salaireFixe) <= 0 || !quota || Number(quota) <= 0)) {
+    redirect(`/admin/professeurs/${professeurId}?erreur=permanent_incomplet`);
+  }
 
   const apres = await prisma.professeur.update({
     where: { id: professeurId },

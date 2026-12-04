@@ -8,9 +8,20 @@ import { Card } from "@/components/ui/Card";
 import { Input, Select, Label } from "@/components/ui/Field";
 import { Button } from "@/components/ui/Button";
 
-export default async function PageModifierProfesseur({ params }: { params: Promise<{ id: string }> }) {
+const MESSAGES_ERREUR: Record<string, string> = {
+  permanent_incomplet: "Un professeur Permanent doit avoir un salaire fixe mensuel ET un quota d'heures, tous deux obligatoires - sans eux, il serait payé comme un Vacataire (sans salaire garanti).",
+};
+
+export default async function PageModifierProfesseur({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ erreur?: string }>;
+}) {
   await exigerRole(["ADMIN"]);
   const { id } = await params;
+  const { erreur } = await searchParams;
   const [professeur, matieres] = await Promise.all([
     prisma.professeur.findUnique({ where: { id: Number(id) } }),
     prisma.matiere.findMany({ where: { actif: true }, orderBy: { libelle: "asc" } }),
@@ -22,6 +33,11 @@ export default async function PageModifierProfesseur({ params }: { params: Promi
   return (
     <div>
       <PageHeader title={`Modifier ${professeur.nom} ${professeur.prenom}`} description={`Matricule ${professeur.matricule} (non modifiable)`} />
+      {erreur && MESSAGES_ERREUR[erreur] && (
+        <p className="mb-4 max-w-4xl rounded-lg bg-[var(--color-danger-bg)] px-3 py-2 text-sm text-[var(--color-danger)]">
+          {MESSAGES_ERREUR[erreur]}
+        </p>
+      )}
       <Card className="max-w-4xl">
         <form action={modifierAvecId} className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <div>
