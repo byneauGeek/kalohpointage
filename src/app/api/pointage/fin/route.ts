@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { verifierJetonAction } from "@/lib/session";
 import { blocContigu, combinerDateEtMinutes, aujourdhuiUTC } from "@/lib/pointage";
+import { appliquerReglesValidation } from "@/lib/validation";
 
 /** Cloture TOUT le bloc de cours contigus actuellement EN_COURS. Ecrit
  * Now() comme heure de fin du DERNIER cours du bloc seulement ; les cours
@@ -42,6 +43,19 @@ export async function POST(request: Request) {
       })
     )
   );
+
+  // Valide immediatement le(s) cours tout juste cloture(s) (et tout autre
+  // FIN_ENREGISTREE en attente) : sans cet appel, un cours pointe restait
+  // FIN_ENREGISTREE jusqu'au prochain clic manuel sur "Appliquer les regles
+  // de validation" (/admin/validation) avant de compter dans la
+  // comptabilisation, les rapports et les fiches de paie (qui ne lisent que
+  // les cours VALIDE) - le pointage n'etait donc jamais reflete
+  // automatiquement. Si aucune regle n'est active, on laisse FIN_ENREGISTREE
+  // tel quel (un administrateur devra configurer une regle puis valider).
+  const regle = await prisma.regleValidation.findFirst({ where: { actif: true }, orderBy: { dateApplication: "desc" } });
+  if (regle) {
+    await appliquerReglesValidation(regle);
+  }
 
   return NextResponse.json({ ok: true, heure: maintenant.toISOString(), nbSessions: bloc.length });
 }

@@ -17,6 +17,18 @@ export async function creerPeriode(formData: FormData) {
     redirect("/admin/periodes?erreur=ordre");
   }
 
+  // Deux periodes qui se chevauchent feraient compter les memes cours dans
+  // les deux a la fois (comptabilisation, rapports, fiche de paie - voir
+  // calculerComptabilisation, qui scope les cours sur [dateDebut, dateFin]
+  // de LA periode demandee) : chaque mois doit avoir SES donnees, jamais
+  // celles d'un autre mois/periode.
+  const chevauchement = await prisma.periode.findFirst({
+    where: { dateDebut: { lte: dateFin }, dateFin: { gte: dateDebut } },
+  });
+  if (chevauchement) {
+    redirect(`/admin/periodes?erreur=chevauchement&avec=${encodeURIComponent(chevauchement.libelle)}`);
+  }
+
   await prisma.periode.create({ data: { libelle, dateDebut, dateFin } });
   revalidatePath("/admin/periodes");
   redirect("/admin/periodes?succes=creee");

@@ -15,6 +15,8 @@ const MESSAGES_ERREUR: Record<string, string> = {
   anomalies: "Impossible de clôturer : des anomalies restent non traitées (voir Validation).",
   motif: "Le motif de réouverture est obligatoire.",
 };
+const messageChevauchement = (avec?: string) =>
+  `Ces dates chevauchent la période « ${avec ?? "?"} » - les mêmes cours compteraient dans les deux (comptabilisation, rapports, fiche de paie). Ajustez les dates.`;
 const MESSAGES_SUCCES: Record<string, string> = {
   creee: "Période créée.",
   cloturee: "Période clôturée.",
@@ -24,11 +26,11 @@ const MESSAGES_SUCCES: Record<string, string> = {
 export default async function PagePeriodes({
   searchParams,
 }: {
-  searchParams: Promise<{ erreur?: string; succes?: string }>;
+  searchParams: Promise<{ erreur?: string; succes?: string; avec?: string }>;
 }) {
   const session = await exigerRole(["ADMIN", "COMPTABLE"]);
   const estAdmin = session.role === "ADMIN";
-  const { erreur, succes } = await searchParams;
+  const { erreur, succes, avec } = await searchParams;
   const periodes = await prisma.periode.findMany({ orderBy: { dateDebut: "desc" } });
 
   return (
@@ -40,7 +42,12 @@ export default async function PagePeriodes({
           {MESSAGES_SUCCES[succes]}
         </p>
       )}
-      {erreur && MESSAGES_ERREUR[erreur] && (
+      {erreur === "chevauchement" && (
+        <p className="mb-4 max-w-3xl rounded-lg bg-[var(--color-danger-bg)] px-3 py-2 text-sm text-[var(--color-danger)]">
+          {messageChevauchement(avec)}
+        </p>
+      )}
+      {erreur && erreur !== "chevauchement" && MESSAGES_ERREUR[erreur] && (
         <p className="mb-4 max-w-3xl rounded-lg bg-[var(--color-danger-bg)] px-3 py-2 text-sm text-[var(--color-danger)]">
           {MESSAGES_ERREUR[erreur]}
         </p>
