@@ -34,9 +34,17 @@ type CoursPourDedoublonnage = {
 /** Additionne dureeValideeMin sur l'ensemble des cours d'un professeur,
  * matiere par matiere (chaque matiere a son propre mode de comptage des
  * classes simultanees - voir ModeComptageSimultane). Pour une matiere en
- * UNE_FOIS_PAR_CRENEAU : regroupe les cours de CETTE matiere qui se
- * chevauchent (ou s'enchainent, meme jour) en grappes, et ne retient que la
- * duree validee la plus longue de chaque grappe plutot que leur somme.
+ * UNE_FOIS_PAR_CRENEAU : regroupe en grappes les cours de CETTE matiere qui
+ * se CHEVAUCHENT REELLEMENT (meme jour, un cours commence avant la fin du
+ * precedent) et ne retient que la duree validee la plus longue de chaque
+ * grappe plutot que leur somme - ca evite de compter plusieurs fois le meme
+ * creneau quand le professeur a plusieurs classes EN MEME TEMPS (ex.
+ * 3e1/3e2/3e3 sur le meme horaire). Deux cours simplement ENCHAINES (le
+ * second commence exactement quand le premier finit, ex. 7h30-8h25 puis
+ * 8h25-9h20) ne se chevauchent PAS : ce sont deux heures de cours distinctes
+ * et doivent compter 2x60 min, jamais etre fusionnees en une seule (regle
+ * confirmee par l'etablissement - une heure de grille = 60 min comptees,
+ * quel que soit le nombre de creneaux enchaines dans la journee).
  * Pour PAR_CLASSE (defaut) : simple somme, chaque classe comptant
  * separement. */
 function minutesValideesParProfesseur(cours: CoursPourDedoublonnage[]): number {
@@ -67,7 +75,7 @@ function minutesValideesParProfesseur(cours: CoursPourDedoublonnage[]): number {
       let grappeFin = -Infinity;
       let grappeMax = 0;
       for (const c of tries) {
-        if (c.heureDebutPrevueMin > grappeFin) {
+        if (c.heureDebutPrevueMin >= grappeFin) {
           total += grappeMax;
           grappeMax = 0;
         }
