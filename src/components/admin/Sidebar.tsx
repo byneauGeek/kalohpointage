@@ -18,6 +18,7 @@ import {
   ScrollText,
   LogOut,
   KeyRound,
+  AlertTriangle,
 } from "lucide-react";
 import { BrandMark } from "@/components/brand/BrandMark";
 
@@ -32,6 +33,7 @@ const LIENS = [
   { href: "/admin/periodes", label: "Périodes", icon: CalendarRange },
   { href: "/admin/comptabilisation", label: "Comptabilisation", icon: Calculator },
   { href: "/admin/heures-manuelles", label: "Heures manuelles", icon: ClipboardEdit },
+  { href: "/admin/anomalies", label: "Anomalies", icon: AlertTriangle },
   { href: "/admin/rapports", label: "Rapports", icon: ScrollText },
   { href: "/admin/parametres", label: "Paramètres", icon: Settings },
   { href: "/admin/utilisateurs", label: "Utilisateurs", icon: UserCog },
