@@ -102,7 +102,11 @@ export default function EmploiDuTempsProfesseurForm({
       return;
     }
 
-    setSucces(`Emploi du temps enregistré : ${data.nbCreneaux} créneau(x) actif(s).`);
+    // 30 jours = HORIZON_ACTIVATION_JOURS dans src/lib/coursEngine.ts (non
+    // importable ici, cote client).
+    setSucces(
+      `Emploi du temps enregistré : ${data.nbCreneaux} créneau(x) actif(s). ${data.coursGeneres?.nbCrees ?? 0} cours activé(s) pour le pointage sur les 30 prochains jours.`
+    );
     router.refresh();
   }
 

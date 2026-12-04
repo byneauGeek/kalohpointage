@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { lireSession } from "@/lib/session";
 import { prisma } from "@/lib/db";
 import { enregistrerAudit } from "@/lib/audit";
+import { genererCoursActivationImmediate } from "@/lib/coursEngine";
+import { aujourdhuiUTC } from "@/lib/pointage";
 
 type PlacementEntree = {
   affectationId: number;
@@ -59,7 +61,11 @@ export async function POST(request: Request) {
             jourSemaine: p.jourSemaine,
             heureDebutMin: p.heureDebutMin,
             heureFinMin: p.heureFinMin,
-            dateDebutValidite: new Date(),
+            // Date seule (minuit UTC) : voir le commentaire equivalent dans
+            // emploi-du-temps-professeur/route.ts - necessaire pour que la
+            // generation automatique des cours (genererCoursActivationImmediate
+            // ci-dessous) couvre aussi la journee en cours.
+            dateDebutValidite: aujourdhuiUTC(),
             dateImport: new Date(),
           };
         }),
@@ -74,5 +80,10 @@ export async function POST(request: Request) {
     nouvelleValeur: `${placements.length} creneau(x) cree(s) sur ${pairesClasseMatiere.size} couple(s) classe/matiere, ${affectationIds.length} affectation(s) traitee(s)`,
   });
 
-  return NextResponse.json({ ok: true, nbCreneaux: placements.length, nbCouples: pairesClasseMatiere.size });
+  // Active immediatement les nouveaux creneaux (voir coursEngine.ts) : les
+  // professeurs concernes peuvent pointer sans attendre une generation
+  // manuelle.
+  const coursGeneres = await genererCoursActivationImmediate();
+
+  return NextResponse.json({ ok: true, nbCreneaux: placements.length, nbCouples: pairesClasseMatiere.size, coursGeneres });
 }

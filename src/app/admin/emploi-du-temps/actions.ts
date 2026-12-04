@@ -6,6 +6,7 @@ import { exigerRole } from "@/lib/auth";
 import { enregistrerAudit } from "@/lib/audit";
 import { parseHeureFrancaise, jourSemaineVersNumero } from "@/lib/heureUtils";
 import { trouverIdClasse } from "@/lib/classeMatching";
+import { genererCoursActivationImmediate } from "@/lib/coursEngine";
 
 const JOURS = ["", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"];
 
@@ -75,6 +76,10 @@ export async function modifierCreneau(creneauId: number, formData: FormData) {
     tableConcernee: "emplois_du_temps",
     idEnregistrement: creneauId,
   });
+
+  // Active immediatement le creneau modifie (voir coursEngine.ts) : le
+  // professeur peut pointer sans attendre une generation manuelle.
+  await genererCoursActivationImmediate();
 
   revalidatePath("/admin/emploi-du-temps");
   redirect("/admin/emploi-du-temps?succes=modifie");

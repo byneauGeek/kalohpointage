@@ -81,3 +81,27 @@ export async function genererCoursPeriode(dateDebut: Date, dateFin: Date) {
 
   return { nbCrees, nbIgnores: Number(total) - nbCrees };
 }
+
+/** Nombre de jours couverts par la generation automatique declenchee apres
+ * un import ou une modification d'emploi du temps (voir
+ * genererCoursActivationImmediate ci-dessous) - volontairement court (un
+ * seul aller-retour, pas de decoupage par lots comme GenererCoursForm) : son
+ * seul but est que les cours du professeur concerne existent IMMEDIATEMENT
+ * pour qu'il puisse pointer, pas de couvrir toute l'annee scolaire d'un
+ * coup. La generation manuelle depuis /admin/cours reste disponible pour
+ * couvrir une periode plus large (ex. rattrapage, annee complete). */
+export const HORIZON_ACTIVATION_JOURS = 30;
+
+/** Declenche automatiquement apres un import ou une modification d'emploi
+ * du temps (voir src/app/api/admin/import-emploi-du-temps/route.ts et
+ * src/app/api/admin/emploi-du-temps-professeur/route.ts) : sans cet appel,
+ * un professeur dont l'emploi du temps vient d'etre charge/modifie ne
+ * pouvait pointer qu'apres qu'un administrateur relance manuellement
+ * "Générer les cours" sur /admin/cours - ecart constate entre la mise a
+ * jour de l'emploi du temps et la possibilite reelle de badger. */
+export async function genererCoursActivationImmediate() {
+  const aujourdhui = dateSeuleUTC(new Date());
+  const fin = new Date(aujourdhui);
+  fin.setUTCDate(fin.getUTCDate() + HORIZON_ACTIVATION_JOURS);
+  return genererCoursPeriode(aujourdhui, fin);
+}

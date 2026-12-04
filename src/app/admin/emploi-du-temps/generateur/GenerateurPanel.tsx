@@ -62,7 +62,7 @@ export default function GenerateurPanel({ periodes }: { periodes: Periode[] }) {
       return;
     }
     setMessageApplication(
-      `${data.nbCreneaux} créneau(x) créé(s) pour ${data.nbCouples} couple(s) classe/matière. L'emploi du temps est à jour.`
+      `${data.nbCreneaux} créneau(x) créé(s) pour ${data.nbCouples} couple(s) classe/matière. L'emploi du temps est à jour, ${data.coursGeneres?.nbCrees ?? 0} cours activé(s) pour le pointage sur les 30 prochains jours.`
     );
   }
 

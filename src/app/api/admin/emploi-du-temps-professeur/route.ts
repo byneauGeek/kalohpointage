@@ -5,6 +5,8 @@ import { prisma } from "@/lib/db";
 import { parseHeureFrancaise } from "@/lib/heureUtils";
 import { trouverIdClasse } from "@/lib/classeMatching";
 import { enregistrerAudit } from "@/lib/audit";
+import { genererCoursActivationImmediate } from "@/lib/coursEngine";
+import { aujourdhuiUTC } from "@/lib/pointage";
 
 type LigneEntree = { id?: number; jourSemaine: number; matiereId: number; heureDebut: string; heureFin: string; classe: string };
 
@@ -150,7 +152,13 @@ export async function POST(request: Request) {
           heureDebutMin: l.heureDebutMin,
           heureFinMin: l.heureFinMin,
           classeId: l.classeId,
-          dateDebutValidite: new Date(),
+          // Date SEULE (minuit UTC), pas l'heure courante : genererCoursPeriode
+          // compare dateDebutValidite a des journees entieres (generate_series
+          // a minuit) - avec l'heure courante, un creneau cree l'apres-midi
+          // ratait sa propre journee (le prof ne pouvait pointer qu'a partir
+          // du lendemain, alors que le but de la generation automatique est
+          // justement qu'il puisse pointer immediatement).
+          dateDebutValidite: aujourdhuiUTC(),
           dateImport: new Date(),
         })),
       });
@@ -184,5 +192,9 @@ export async function POST(request: Request) {
     nouvelleValeur: `${resolues.length} créneau(x) actif(s) après modification`,
   });
 
-  return NextResponse.json({ ok: true, nbCreneaux: resolues.length });
+  // Active immediatement les creneaux modifies/crees (voir coursEngine.ts) :
+  // le professeur peut pointer sans attendre une generation manuelle.
+  const coursGeneres = await genererCoursActivationImmediate();
+
+  return NextResponse.json({ ok: true, nbCreneaux: resolues.length, coursGeneres });
 }

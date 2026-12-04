@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { lireSession } from "@/lib/session";
 import { importerEmploiDuTemps } from "@/lib/importEmploiDuTemps";
+import { genererCoursActivationImmediate } from "@/lib/coursEngine";
 
 export async function POST(request: Request) {
   const session = await lireSession();
@@ -31,7 +32,10 @@ export async function POST(request: Request) {
       nomFichier: fichier.name,
       importeParId: session.userId,
     });
-    return NextResponse.json(resultat);
+    // Active immediatement les creneaux importes (voir coursEngine.ts) : le
+    // professeur peut pointer sans attendre une generation manuelle.
+    const coursGeneres = await genererCoursActivationImmediate();
+    return NextResponse.json({ ...resultat, coursGeneres });
   } catch (erreur) {
     const message = erreur instanceof Error ? erreur.message : "Erreur inattendue pendant l'import.";
     return NextResponse.json({ erreur: message }, { status: 500 });

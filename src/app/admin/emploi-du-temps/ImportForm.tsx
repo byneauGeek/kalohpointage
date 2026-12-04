@@ -14,6 +14,7 @@ type Resultat = {
   erreurs: string[];
   avertissements: string[];
   importLogId: number;
+  coursGeneres?: { nbCrees: number; nbIgnores: number };
 };
 
 export default function FormulaireImport({ professeurs, matieres }: { professeurs: Option[]; matieres: Option[] }) {
@@ -90,6 +91,11 @@ Colonnes attendues (détectées par leur intitulé, peu importe l&apos;ordre ou 
             <span className="font-semibold text-[var(--color-success)]">{resultat.lignesImportees}</span> — rejetées :{" "}
             <span className="font-semibold text-[var(--color-danger)]">{resultat.lignesRejetees}</span>
           </p>
+          {resultat.coursGeneres && (
+            <p className="mt-1 text-[var(--color-navy-900)]/60">
+              {resultat.coursGeneres.nbCrees} cours activé(s) pour le pointage sur les 30 prochains jours.
+            </p>
+          )}
           {resultat.avertissements.length > 0 && (
             <ul className="mt-2 list-inside list-disc text-[var(--color-warning)]">
               {resultat.avertissements.map((a, i) => <li key={i}>{a}</li>)}
