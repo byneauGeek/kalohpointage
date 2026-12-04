@@ -56,8 +56,18 @@ export async function appliquerReglesValidation(regle: Regle) {
       const ecartArrivee = minutesEntre(prevueDebut, c.heureArriveeReelle!); // +retard
       const ecartDepart = minutesEntre(prevueFin, c.heureFinReelle!); // +parti tard, -parti tot
       const dureeReelle = minutesEntre(c.heureArriveeReelle!, c.heureFinReelle!);
+      // Un professeur qui pointe la FIN en retard (ecartDepart positif - ex. 30
+      // ou 45 min apres l'heure prevue, oubli de pointer tout de suite, delai
+      // administratif...) n'a pas pour autant enseigne moins longtemps : la
+      // duree validee reste la duree PREVUE (voir dureeValideeMin ci-dessous),
+      // jamais reduite pour ce retard. Seul un depart EN AVANCE (ecartDepart
+      // negatif, au-dela de la tolerance) indique reellement moins de temps de
+      // cours et doit rester soumis a controle manuel - demande explicite de
+      // l'etablissement, pour que la validation (et donc la comptabilisation,
+      // les rapports et la fiche de paie, qui lisent tous dureeValideeMin)
+      // reste automatique dans ce cas frequent.
       const dansLesTolerances =
-        ecartArrivee <= regle.toleranceArriveeMin && Math.abs(ecartDepart) <= regle.toleranceDepartMin;
+        ecartArrivee <= regle.toleranceArriveeMin && ecartDepart >= -regle.toleranceDepartMin;
 
       if (dansLesTolerances) nbValides++;
       else nbAControler++;
