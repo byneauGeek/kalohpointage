@@ -14,10 +14,12 @@ export async function corrigerSaisieManuelleAction(formData: FormData) {
   const id = Number(formData.get("id"));
   const date = String(formData.get("date") ?? "");
   const periodeId = Number(formData.get("periodeId"));
-  if (!id || !date || !periodeId) redirect("/admin/anomalies?erreur=invalide");
+  const retourPeriodeId = String(formData.get("retourPeriodeId") ?? "");
+  const retour = `/admin/anomalies?analyse=1${retourPeriodeId ? `&periodeId=${retourPeriodeId}` : ""}`;
+  if (!id || !date || !periodeId) redirect(`${retour}&erreur=invalide`);
 
   const avant = await prisma.saisieHeuresManuelle.findUnique({ where: { id } });
-  if (!avant) redirect("/admin/anomalies?erreur=introuvable");
+  if (!avant) redirect(`${retour}&erreur=introuvable`);
 
   await prisma.saisieHeuresManuelle.update({ where: { id }, data: { date: new Date(date), periodeId } });
 
@@ -33,7 +35,7 @@ export async function corrigerSaisieManuelleAction(formData: FormData) {
   revalidatePath("/admin/anomalies");
   revalidatePath("/admin/heures-manuelles");
   revalidatePath("/admin/comptabilisation");
-  redirect("/admin/anomalies?analyse=1&succes=corrige");
+  redirect(`${retour}&succes=corrige`);
 }
 
 /** Supprime une saisie manuelle identifiee comme doublon par la detection
@@ -43,9 +45,11 @@ export async function corrigerSaisieManuelleAction(formData: FormData) {
 export async function supprimerDoublonAction(formData: FormData) {
   const session = await exigerRole(["ADMIN"]);
   const id = Number(formData.get("id"));
+  const retourPeriodeId = String(formData.get("retourPeriodeId") ?? "");
+  const retour = `/admin/anomalies?analyse=1${retourPeriodeId ? `&periodeId=${retourPeriodeId}` : ""}`;
 
   const saisie = await prisma.saisieHeuresManuelle.findUnique({ where: { id } });
-  if (!saisie) redirect("/admin/anomalies?erreur=introuvable");
+  if (!saisie) redirect(`${retour}&erreur=introuvable`);
 
   await prisma.saisieHeuresManuelle.delete({ where: { id } });
 
@@ -60,5 +64,5 @@ export async function supprimerDoublonAction(formData: FormData) {
   revalidatePath("/admin/anomalies");
   revalidatePath("/admin/heures-manuelles");
   revalidatePath("/admin/comptabilisation");
-  redirect("/admin/anomalies?analyse=1&succes=supprime");
+  redirect(`${retour}&succes=supprime`);
 }

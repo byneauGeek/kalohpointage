@@ -1,8 +1,9 @@
 import { AlertTriangle, PlayCircle, ShieldCheck } from "lucide-react";
 import { exigerRole } from "@/lib/auth";
 import { prisma } from "@/lib/db";
-import { detecterAnomalies } from "@/lib/anomalies";
+import { detecterAnomalies, periodeCourante } from "@/lib/anomalies";
 import { corrigerSaisieManuelleAction, supprimerDoublonAction } from "./actions";
+import { PeriodeSelector } from "./PeriodeSelector";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Card, CardTitle } from "@/components/ui/Card";
 import { Input, Select } from "@/components/ui/Field";
@@ -21,13 +22,17 @@ const MESSAGES_ERREUR: Record<string, string> = {
 export default async function PageAnomalies({
   searchParams,
 }: {
-  searchParams: Promise<{ analyse?: string; succes?: string; erreur?: string }>;
+  searchParams: Promise<{ analyse?: string; periodeId?: string; succes?: string; erreur?: string }>;
 }) {
   await exigerRole(["ADMIN"]);
-  const { analyse, succes, erreur } = await searchParams;
+  const { analyse, periodeId, succes, erreur } = await searchParams;
 
-  const anomalies = analyse ? await detecterAnomalies() : null;
-  const periodes = analyse ? await prisma.periode.findMany({ orderBy: { dateDebut: "desc" } }) : [];
+  const periodes = await prisma.periode.findMany({ orderBy: { dateDebut: "desc" } });
+  const periodeParDefaut = periodeCourante(periodes);
+  const periodeChoisieId = periodeId ? Number(periodeId) : periodeParDefaut?.id ?? periodes[0]?.id ?? null;
+  const periodeChoisie = periodes.find((p) => p.id === periodeChoisieId);
+
+  const anomalies = analyse ? await detecterAnomalies(periodeChoisieId) : null;
 
   const datesSuspectes = (anomalies ?? []).filter((a) => a.type === "DATE_SUSPECTE");
   const doublons = (anomalies ?? []).filter((a) => a.type === "DOUBLON");
@@ -56,14 +61,15 @@ export default async function PageAnomalies({
       <Reveal>
         <Card className="mb-6 max-w-2xl">
           <p className="mb-3 text-sm text-[var(--color-navy-900)]/60">
-            Recherche des saisies manuelles avec une date suspecte (année ou mois probablement mal saisi) ou en
-            double, des saisies rattachées à la mauvaise période, des professeurs Permanents sans salaire fixe ou
-            quota, et des périodes qui se chevauchent.
+            Recherche, pour la période choisie ci-dessous (le mois en cours par défaut), les saisies manuelles avec
+            une date suspecte, en double, ou rattachées à la mauvaise période. Vérifie aussi, sans lien avec le
+            mois choisi, les professeurs Permanents sans salaire fixe ou quota et les périodes qui se chevauchent.
           </p>
-          <a href="/admin/anomalies?analyse=1">
+          {periodes.length > 0 && <PeriodeSelector periodes={periodes} valeur={periodeChoisieId ?? undefined} />}
+          <a href={`/admin/anomalies?analyse=1${periodeChoisieId ? `&periodeId=${periodeChoisieId}` : ""}`}>
             <Button type="button">
               <PlayCircle size={16} />
-              Lancer la détection
+              Lancer la détection{periodeChoisie ? ` pour ${periodeChoisie.libelle}` : ""}
             </Button>
           </a>
         </Card>
@@ -99,6 +105,7 @@ export default async function PageAnomalies({
                         className="flex flex-wrap items-center gap-2 rounded-lg border border-[var(--color-navy-900)]/8 p-2.5 text-sm"
                       >
                         <input type="hidden" name="id" value={a.saisieId} />
+                        <input type="hidden" name="retourPeriodeId" value={periodeChoisieId ?? ""} />
                         <span className="min-w-[200px] flex-1">
                           <span className="font-medium text-[var(--color-navy-900)]">{a.professeur}</span>
                           <span className="block text-xs text-[var(--color-navy-900)]/50">{a.detail}</span>
@@ -143,6 +150,7 @@ export default async function PageAnomalies({
                           {a.ids.map((id) => (
                             <form key={id} action={supprimerDoublonAction}>
                               <input type="hidden" name="id" value={id} />
+                              <input type="hidden" name="retourPeriodeId" value={periodeChoisieId ?? ""} />
                               <Button type="submit" size="sm" variant="outline" className="text-[var(--color-danger)]">
                                 Supprimer #{id}
                               </Button>
@@ -174,6 +182,7 @@ export default async function PageAnomalies({
                         className="flex flex-wrap items-center gap-2 rounded-lg border border-[var(--color-navy-900)]/8 p-2.5 text-sm"
                       >
                         <input type="hidden" name="id" value={a.saisieId} />
+                        <input type="hidden" name="retourPeriodeId" value={periodeChoisieId ?? ""} />
                         <span className="min-w-[240px] flex-1">
                           <span className="font-medium text-[var(--color-navy-900)]">{a.professeur}</span> —{" "}
                           {a.date.toISOString().slice(0, 10)}
